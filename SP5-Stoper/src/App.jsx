@@ -1,122 +1,161 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useState, useEffect, useRef } from 'react';
+import 'bootstrap/dist/css/bootstrap.css';
 
 function App() {
-  const [count, setCount] = useState(0)
 
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    const savedData = JSON.parse(
+        localStorage.getItem('stopwatch') || 'null'
+    );
 
-      <div className="ticks"></div>
+    const [seconds, setSeconds] = useState(
+        savedData?.seconds ?? 0
+    );
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+    const [running, setRunning] = useState(false);
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+    const [laps, setLaps] = useState(
+        savedData?.laps ?? []
+    );
+
+    const intervalRef = useRef(null);
+
+    useEffect(() => {
+        if (savedData !== null) {
+            console.log(
+                `Przywrócono: ${savedData.seconds} s, okrążeń: ${savedData.laps.length}`
+            );
+        }
+    }, []);
+
+    useEffect(() => {
+        if (running) {
+            intervalRef.current = setInterval(() => {
+                setSeconds(prev => prev + 1);
+            }, 1000);
+        }
+
+        return () => {
+            clearInterval(intervalRef.current);
+        };
+    }, [running]);
+
+    const saveData = (newSeconds, newLaps) => {
+        const data = {
+            seconds: newSeconds,
+            laps: newLaps
+        };
+
+        localStorage.setItem(
+            'stopwatch',
+            JSON.stringify(data)
+        );
+    };
+
+    const handleStart = () => {
+        setRunning(true);
+    };
+
+    const handleStop = () => {
+        setRunning(false);
+        saveData(seconds, laps);
+    };
+
+    const handleReset = () => {
+        setRunning(false);
+        setSeconds(0);
+        setLaps([]);
+        saveData(0, []);
+    };
+
+    const handleLap = () => {
+        const newLaps = [...laps, seconds];
+
+        setLaps(newLaps);
+        saveData(seconds, newLaps);
+
+        console.log(newLaps);
+    };
+
+    const handleClearMemory = () => {
+        localStorage.removeItem('stopwatch');
+
+        setRunning(false);
+        setSeconds(0);
+        setLaps([]);
+
+        console.log('Pamięć wyczyszczona');
+    };
+
+    return (
+        <div className="container mt-5 text-center">
+            <h2>Stoper</h2>
+
+            <h1 className="display-1 my-4">
+                {seconds} s
+            </h1>
+
+            <div
+                className="btn-group mb-3"
+                role="group"
+            >
+                <button
+                    type="button"
+                    className="btn btn-success"
+                    onClick={handleStart}
+                    disabled={running}
+                >
+                    Start
+                </button>
+
+                <button
+                    type="button"
+                    className="btn btn-danger"
+                    onClick={handleStop}
+                    disabled={!running}
+                >
+                    Stop
+                </button>
+
+                <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={handleReset}
+                >
+                    Reset
+                </button>
+
+                <button
+                    type="button"
+                    className="btn btn-info"
+                    onClick={handleLap}
+                    disabled={!running}
+                >
+                    Okrążenie
+                </button>
+            </div>
+
+            <div>
+                <ol className="list-group list-group-numbered mt-3">
+                    {laps.map((lap, index) => (
+                        <li
+                            key={index}
+                            className="list-group-item"
+                        >
+                            {lap} s
+                        </li>
+                    ))}
+                </ol>
+            </div>
+
+            <button
+                type="button"
+                className="btn btn-outline-danger mt-3"
+                onClick={handleClearMemory}
+            >
+                Wyczyść pamięć
+            </button>
+        </div>
+    );
 }
 
-export default App
+export default App;
